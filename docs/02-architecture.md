@@ -15,10 +15,11 @@ flowchart LR
 
 | 구성 요소 | 책임 |
 |---|---|
-| `server/` `auth` 모듈 | 인증, 사용자 역할 확인, 허용 접근 등급 결정 |
+| `server/` `auth` 모듈 | 인증, 사용자 역할 확인, 허용 접근 등급 결정. 역할별 접근 등급 대응표는 지금 `rulecite/roles.py`에 있다 |
 | `server/` `documents` 모듈 | 문서 메타데이터 등록, 인덱싱 작업 생성 |
-| `server/` `worker` 모듈 | 인덱싱 작업 조회, 파싱과 분할, 임베딩, 작업 상태 갱신 |
+| `server/` `worker` 모듈 | 인덱싱 작업 조회, 파싱과 분할, 임베딩, 작업 상태 갱신. 파싱·분할·저장은 지금 `rulecite/ingestion`에 있고 3단계에서 워커가 호출한다 |
 | `server/` `rag` 모듈 | 검색, 프롬프트 구성, 답변 생성, 대화 기록 |
+| `server/` `evaluation` 모듈 | 평가 데이터셋 검증과 평가 실행 ([docs/03](03-evaluation.md)) |
 | 슬랙 봇 (`bot/`) | 질문 수신, 서버 API 호출, 답변과 출처 표시 |
 | PostgreSQL | 서비스 데이터와 벡터 저장 |
 
