@@ -35,16 +35,32 @@ class GeminiClient:
     def post(self, path: str, body: dict) -> dict:
         """API에 요청을 보내고 JSON 응답을 돌려준다.
 
-        요청 한도나 일시 오류면 기다렸다가 다시 시도하고,
-        재시도가 끝나거나 다른 오류면 httpx2.HTTPStatusError를 올린다.
+        요청 한도, 일시 오류(5xx), 시간 초과 같은 네트워크 오류면
+        기다렸다가 다시 시도한다. 재시도가 끝나면 마지막 오류를 올리고,
+        다른 응답 오류는 httpx2.HTTPStatusError로 올린다.
         """
         attempt = 0
         while True:
-            response = self._client.post(
-                GEMINI_BASE_URL + path,
-                json=body,
-                headers={"x-goog-api-key": self._api_key},
-            )
+            try:
+                response = self._client.post(
+                    GEMINI_BASE_URL + path,
+                    json=body,
+                    headers={"x-goog-api-key": self._api_key},
+                )
+            except httpx2.TransportError as error:
+                if attempt >= self._max_retries:
+                    raise
+                delay = float(min(2**attempt, 60))
+                logger.warning(
+                    "Gemini API request failed (%s), retrying in %.0fs (attempt %d/%d)",
+                    type(error).__name__,
+                    delay,
+                    attempt + 1,
+                    self._max_retries,
+                )
+                self._sleep(delay)
+                attempt += 1
+                continue
             if response.status_code in RETRYABLE_STATUS and attempt < self._max_retries:
                 delay = _retry_delay(response, attempt)
                 logger.warning(
